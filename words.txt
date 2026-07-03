@@ -40,7 +40,7 @@ placa
 solda
 pixelart
 strings
-bloqueio
+paralelepipedo
 minecraft
 steam
 arvore
@@ -74,14 +74,14 @@ computador
 mecanica
 eletricidade
 dados
-mode
+brasil
 eletronica
 estrutura
-objeto
+struct
 mouse
 celular
-telefone
-radio
+televisao
+powerbank
 eletromagnetismo
 teclado
 recursividade
@@ -93,7 +93,7 @@ gemini
 nuvem
 binario
 compilacao
-noticia
+new
 site
 gpt
 artificial

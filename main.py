@@ -97,6 +97,20 @@ def draw_text(surface, text, font, color, x, y, align="left"):
     else: text_rect.topleft = (x, y)
     surface.blit(text_obj, text_rect)
 
+def create_crt_overlay(width, height):
+    overlay = pygame.Surface((width, height), pygame.SRCALPHA)
+    overlay.fill((10, 246, 0, 15)) 
+    
+    for y in range(0, height, 3):
+        pygame.draw.line(overlay, (0, 0, 0, 160), (0, y), (width, y))
+        
+    for x in range(0, width, 4):
+        pygame.draw.line(overlay, (0, 0, 0, 60), (x, 0), (x, height))
+        
+    return overlay
+
+crt_overlay = create_crt_overlay(WIDTH, HEIGHT)
+
 def main():
     word_tree = RedBlackTree()
     word_list = load_dictionary("words.txt", word_tree) 
@@ -135,6 +149,18 @@ def main():
     show_congrats = False
     last_boss_milestone = 0
 
+    SPAWN_EVENT = pygame.USEREVENT + 1
+    pygame.time.set_timer(SPAWN_EVENT, 2500)
+
+    glow_layer = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+    glow_layer.fill((0, 0, 0, 0))
+
+    fade_mask = pygame.Surface((WIDTH, HEIGHT))
+    fade_mask.fill(BLACK)
+    fade_mask.set_alpha(65)
+    error_timer = 0
+    show_error = False
+    
     while running:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
@@ -210,6 +236,22 @@ def main():
                     pygame.time.set_timer(SPAWN_EVENT, 2500) 
 
         if game_state == "PLAYING":
+
+            if random.random() < 0.6: 
+                gota_x = random.randint(SHOWER_CENTER_X - 60, SHOWER_CENTER_X + 60)
+                gota_y = SHOWER_Y + 67 
+                
+                nova_gota = Particle(gota_x, gota_y, WHITE)
+                nova_gota.vx = random.uniform(-0.5, 0.5) 
+                nova_gota.vy = random.uniform(0.1, 0.8)      
+                
+                nova_gota.lifetime = random.randint(4, 10)
+                
+                if random.random() < 0.4:
+                    nova_gota.color = TERMINAL_GREEN
+                    
+                active_particles.append(nova_gota)
+
             for word_obj in active_words[:]: 
                 word_obj.fall()
                 
@@ -231,6 +273,7 @@ def main():
                         
                         if lives <= 0:
                             game_state = "GAME_OVER"
+                            glow_layer.fill((0, 0, 0, 0))
                     else:
                         for _ in range(12):
                             respingo = Particle(word_obj.x + random.randint(-40, 40), BASE_Y, WHITE)
@@ -245,7 +288,29 @@ def main():
                     active_particles.remove(p)
 
         screen.fill(BLACK)
+        screen.blit(crt_overlay, (0, 0))
+        glow_layer.blit(fade_mask, (0, 0))
         
+        if game_state == "PLAYING":
+            altura_gradiente = 20
+            intensidade_max_verde = 70
+            
+            for i in range(altura_gradiente):
+                intensidade_verde = int(intensidade_max_verde * (1 - (i / altura_gradiente)))
+                alpha_gradiente = int(200 * (1 - (i / altura_gradiente)))
+                
+                cor_decaimento = (0, intensidade_verde, 0, alpha_gradiente) 
+                pygame.draw.rect(glow_layer, cor_decaimento, (SHOWER_CENTER_X - 60, SHOWER_Y + 66 + i, 120, 1))
+        
+            for p in active_particles:
+                p.draw(glow_layer)
+                
+            for word_obj in active_words:
+                if "|" in word_obj.text:
+                    word_obj.draw(glow_layer, pixel_font, WHITE)
+            
+        screen.blit(glow_layer, (0, 0), special_flags=pygame.BLEND_ADD)
+
         if game_state == "START":
             if logo_img:
                 screen.blit(logo_img, logo_img.get_rect(center=(WIDTH // 2, HEIGHT // 2 - 50)))
@@ -257,11 +322,10 @@ def main():
                 
         elif game_state == "PLAYING":
             draw_shower(screen, SHOWER_CENTER_X, SHOWER_Y)
-
             draw_text(screen, "HP:", small_pixel_font, TERMINAL_GREEN, 20, 20)
+            
             for i in range(3):
                 rect_x = 85 + (i * 20)
-                
                 if i < lives:
                     pygame.draw.rect(screen, TERMINAL_GREEN, (rect_x, 22, 12, 12))
                 else:
@@ -271,13 +335,11 @@ def main():
                 pisca_cor = WHITE if (pygame.time.get_ticks() // 100) % 2 == 0 else TERMINAL_GREEN
                 mensagem_congrats = f"[OK] SYSTEM OVERCLOCK: {last_milestone * 100} PTS"
                 draw_text(screen, mensagem_congrats, small_pixel_font, pisca_cor, WIDTH // 2, BASE_Y - 40, align="center")
-                
-            for p in active_particles:
-                p.draw(screen)
 
             for word_obj in active_words:
-                word_obj.draw(screen, pixel_font, WHITE)
-                
+                if "|" not in word_obj.text:
+                    word_obj.draw(screen, pixel_font, WHITE)
+
             pygame.draw.line(screen, TERMINAL_GREEN, (0, BASE_Y), (WIDTH, BASE_Y), 2)
 
             alerta_y = HEIGHT - 70

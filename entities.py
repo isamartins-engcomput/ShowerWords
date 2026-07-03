@@ -8,27 +8,64 @@ QWERTY_MAP = {
     'z':(1.5,2), 'x':(2.5,2), 'c':(3.5,2), 'v':(4.5,2), 'b':(5.5,2), 'n':(6.5,2), 'm':(7.5,2)
 }
 
+BLACK = (0, 0, 0)
+TERMINAL_GREEN = (10, 246, 0)     
+WHITE = (255, 255, 255)   
+
 class WordInstance:
-    def __init__(self, text, x, y, speed, color=(255, 255, 255), is_boss=False, points=10):
+    def __init__(self, text, x, y, speed, color=(255, 255, 255), is_boss=False, points=10, word_type="NORMAL"):
         self.text = text
         self.x = x
+        self.base_x = x
         self.y = y
         self.speed = speed
         self.color = color
         self.is_boss = is_boss
-        self.points = points 
+        self.points = points
+        self.word_type = word_type        
+        self.scrambled_text = self._scramble(text)
+        self.revealed = False
+
+    def _scramble(self, text):
+        """Embaralha as letras para o efeito Glitch"""
+        chars = list(text)
+        random.shuffle(chars)
+        return "".join(chars)
 
     def fall(self):
+        """Atualiza a física e os comportamentos anômalos"""
         self.y += self.speed
+        
+        if self.word_type == "VIRUS":
+            self.x = self.base_x + math.sin(self.y * 0.05) * 40
+            
+        if self.word_type == "RANSOMWARE" and not self.revealed:
+            if self.y > 300:
+                self.revealed = True
+            elif random.random() > 0.8: 
+                self.scrambled_text = self._scramble(self.text)
+
+    def get_display_text(self):
+        """Retorna o texto criptografado ou o real dependendo do estado"""
+        if self.word_type == "RANSOMWARE" and not self.revealed:
+            return self.scrambled_text
+        return self.text
 
     def draw(self, surface, font, fallback_color=(255,255,255)):
         current_color = self.color
+        
         if self.is_boss:
-            current_color = (255, 255, 255) if (pygame.time.get_ticks() // 100) % 2 == 0 else (10, 246, 0)
+            current_color = WHITE if (pygame.time.get_ticks() // 100) % 2 == 0 else TERMINAL_GREEN
+        elif self.word_type == "VIRUS":
+            current_color = WHITE 
+        elif self.word_type == "RANSOMWARE":
+            current_color = TERMINAL_GREEN
 
-        text_surface = font.render(self.text, True, current_color)
+        display_text = self.get_display_text()
+        text_surface = font.render(display_text, True, current_color)
         text_rect = text_surface.get_rect(midtop=(self.x, self.y))
         surface.blit(text_surface, text_rect)
+
 
 class WordFactory:
     def __init__(self, word_list, screen_width):
@@ -88,27 +125,35 @@ class WordFactory:
         acceleration_k = 0.006 
         color = (255, 255, 255) 
 
+        tipo_inimigo = "NORMAL"
+        if not is_boss and not is_troll:
+            roleta_anomalia = random.random()
+            
+            if roleta_anomalia < 0.15:
+                tipo_inimigo = "VIRUS"
+
+            elif roleta_anomalia < 0.05:
+                tipo_inimigo = "RANSOMWARE"
+
         if is_boss:
             self.last_difficulty = 'hard'
             random_word = self.get_next_word('hard') 
-            calculated_speed = (base_speed + (acceleration_k * current_score)) * 0.6
-            return WordInstance(random_word, shower_center_x, shower_bottom_y, calculated_speed, color, is_boss=True, points=20)
+            calculated_speed = (base_speed + (acceleration_k * current_score)) * 0.5
+            return WordInstance(random_word, shower_center_x, shower_bottom_y, calculated_speed, color, is_boss=True, points=20, word_type="NORMAL")
             
         elif is_troll:
             random_word = " | | | "
-            calculated_speed = (base_speed + (acceleration_k * current_score)) * 1.8
-            return WordInstance(random_word, shower_center_x, shower_bottom_y, calculated_speed, color, is_boss=False, points=0)
+            calculated_speed = (base_speed + (acceleration_k * current_score)) * 2
+            return WordInstance(random_word, shower_center_x, shower_bottom_y, calculated_speed, color, is_boss=False, points=0, word_type="NORMAL")
             
         else:
             if self.last_difficulty == 'hard':
                 next_diff = 'easy' if random.random() < 0.6 else 'med'
-                
             elif self.last_difficulty == 'easy':
                 roleta = random.random()
                 if roleta < 0.5: next_diff = 'med'
                 elif roleta < 0.8: next_diff = 'easy'
                 else: next_diff = 'hard'
-                
             else:
                 roleta = random.random()
                 if roleta < 0.4: next_diff = 'easy'
@@ -120,13 +165,20 @@ class WordFactory:
             
             if next_diff == 'hard':
                 calculated_speed = (base_speed + (acceleration_k * current_score)) * 0.6
-                return WordInstance(random_word, shower_center_x, shower_bottom_y, calculated_speed, color, is_boss=True, points=20)
+                return WordInstance(random_word, shower_center_x, shower_bottom_y, calculated_speed, color, is_boss=True, points=20, word_type="NORMAL")
             else:
                 word_bonus = self.calcular_bonus_de_velocidade(random_word)
                 calculated_speed = base_speed + (acceleration_k * current_score) + word_bonus
+
+                if tipo_inimigo == "VIRUS":
+                    calculated_speed *= 0.6  
+                elif tipo_inimigo == "RANSOMWARE":
+                    calculated_speed = 0.6  
+
                 valor_em_pontos = 5 if next_diff == 'easy' else 10
-                return WordInstance(random_word, shower_center_x, shower_bottom_y, calculated_speed, color, is_boss=False, points=valor_em_pontos)
-            
+                
+                return WordInstance(random_word, shower_center_x, shower_bottom_y, calculated_speed, color, is_boss=False, points=valor_em_pontos, word_type=tipo_inimigo)
+                     
 class Particle:
     def __init__(self, x, y, color):
         self.x = x
