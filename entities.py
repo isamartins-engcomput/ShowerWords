@@ -126,24 +126,29 @@ class WordFactory:
         color = (255, 255, 255) 
 
         tipo_inimigo = "NORMAL"
+
         if not is_boss and not is_troll:
             roleta_anomalia = random.random()
             
-            if roleta_anomalia < 0.15:
-                tipo_inimigo = "VIRUS"
-
-            elif roleta_anomalia < 0.05:
-                tipo_inimigo = "RANSOMWARE"
+            if 30 <= current_score < 80:
+                if roleta_anomalia < 0.20:
+                    tipo_inimigo = "VIRUS"
+            
+            elif current_score >= 80:
+                if roleta_anomalia < 0.20:
+                    tipo_inimigo = "VIRUS"
+                elif roleta_anomalia < 0.35:
+                    tipo_inimigo = "RANSOMWARE"
 
         if is_boss:
             self.last_difficulty = 'hard'
             random_word = self.get_next_word('hard') 
-            calculated_speed = (base_speed + (acceleration_k * current_score)) * 0.5
+            calculated_speed = (base_speed + (acceleration_k * current_score)) * 0.6
             return WordInstance(random_word, shower_center_x, shower_bottom_y, calculated_speed, color, is_boss=True, points=20, word_type="NORMAL")
             
         elif is_troll:
             random_word = " | | | "
-            calculated_speed = (base_speed + (acceleration_k * current_score)) * 2
+            calculated_speed = min((base_speed + (acceleration_k * current_score)) * 1.5, 4.0)
             return WordInstance(random_word, shower_center_x, shower_bottom_y, calculated_speed, color, is_boss=False, points=0, word_type="NORMAL")
             
         else:
@@ -169,13 +174,15 @@ class WordFactory:
             else:
                 word_bonus = self.calcular_bonus_de_velocidade(random_word)
                 calculated_speed = base_speed + (acceleration_k * current_score) + word_bonus
-
+                
                 if tipo_inimigo == "VIRUS":
-                    calculated_speed *= 0.6  
+                    calculated_speed *= 0.5  
                 elif tipo_inimigo == "RANSOMWARE":
-                    calculated_speed = 0.6  
+                    calculated_speed = 0.4  
 
                 valor_em_pontos = 5 if next_diff == 'easy' else 10
+                if tipo_inimigo in ["VIRUS", "RANSOMWARE"]:
+                    valor_em_pontos *= 2 
                 
                 return WordInstance(random_word, shower_center_x, shower_bottom_y, calculated_speed, color, is_boss=False, points=valor_em_pontos, word_type=tipo_inimigo)
                      

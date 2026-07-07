@@ -1,6 +1,7 @@
 import pygame
 import sys
 import random
+import math
 from rbtree import RedBlackTree
 from entities import WordFactory, Particle
 
@@ -111,6 +112,34 @@ def create_crt_overlay(width, height):
 
 crt_overlay = create_crt_overlay(WIDTH, HEIGHT)
 
+def draw_oscilloscope(surface, font, x, y, width, height, time, is_typing, is_glitching):
+    rect = pygame.Rect(x, y, width, height)
+
+    points = []
+    cx = rect.centerx
+    
+    amplitude = 15     
+    frequencia = 0.05  
+    
+    if is_typing:
+        amplitude = 35 
+    
+    for py in range(y, y + height, 3): 
+        if is_glitching:
+            px = cx + random.randint(-int(width/2) + 2, int(width/2) - 2)
+        else:
+            onda = math.sin((py * frequencia) - time)
+            if is_typing:
+                onda += math.cos((py * 0.2) + time * 3) * 0.5
+                
+            px = cx + onda * amplitude
+            
+        px = max(rect.left + 2, min(rect.right - 2, px))
+        points.append((px, py))
+        
+    if len(points) > 1:
+        pygame.draw.lines(surface, TERMINAL_GREEN, False, points, 2)
+
 def main():
     word_tree = RedBlackTree()
     word_list = load_dictionary("words.txt", word_tree) 
@@ -149,9 +178,9 @@ def main():
     show_congrats = False
     last_boss_milestone = 0
 
-    SPAWN_EVENT = pygame.USEREVENT + 1
-    pygame.time.set_timer(SPAWN_EVENT, 2500)
-
+    osc_time = 0.0
+    osc_typing_timer = 0
+    
     glow_layer = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
     glow_layer.fill((0, 0, 0, 0))
 
@@ -219,8 +248,10 @@ def main():
                     
                     elif event.key == pygame.K_BACKSPACE:
                         current_input = current_input[:-1]
+                        osc_typing_timer = 15
                     else:
                         current_input += event.unicode
+                        osc_typing_timer = 15
                         
             elif game_state == "GAME_OVER":
                 if event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN:
@@ -323,6 +354,30 @@ def main():
         elif game_state == "PLAYING":
             draw_shower(screen, SHOWER_CENTER_X, SHOWER_Y)
             draw_text(screen, "HP:", small_pixel_font, TERMINAL_GREEN, 20, 20)
+
+            osc_time += 0.15
+            if osc_typing_timer > 0:
+                osc_typing_timer -= 1
+
+            tempo_atual = pygame.time.get_ticks()
+            if show_damage and tempo_atual - damage_timer >= 800:
+                show_damage = False
+            if show_error and tempo_atual - error_timer >= 800:
+                show_error = False
+
+            sistema_em_curto = show_error or show_damage
+
+            draw_oscilloscope(
+                screen, 
+                error_font, 
+                x=25, 
+                y=80, 
+                width=110, 
+                height=380, 
+                time=osc_time, 
+                is_typing=(osc_typing_timer > 0), 
+                is_glitching=sistema_em_curto
+            )
             
             for i in range(3):
                 rect_x = 85 + (i * 20)
