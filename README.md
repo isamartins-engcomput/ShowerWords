@@ -13,7 +13,7 @@
   <img src="https://img.shields.io/badge/Search-O(log%20n)-39FF14?style=for-the-badge&color=39FF14">
 </p>
 
-Um jogo de digitação imersivo com estética retro de terminal UNIX, desenvolvido como projeto prático para o seminário de **Estruturas de Dados 2 (ED2)** do curso de **Engenharia de Computação** no **IFMS Campus Três Lagoas**.
+Um jogo de digitação imersivo com estética retro de terminal UNIX, desenvolvido como projeto prático para o seminário de Estruturas de Dados 2 (ED2) do curso de Engenharia de Computação no IFMS Campus Três Lagoas.
 
 O projeto combina algoritmos clássicos de árvores balanceadas, Game Design, arquitetura orientada a objetos, efeitos de partículas e renderização em tempo real para criar uma experiência dinâmica de digitação.
 
@@ -23,47 +23,43 @@ O projeto combina algoritmos clássicos de árvores balanceadas, Game Design, ar
 
 ---
 
-# Como Executar
+# Como Executar?
 
-## Pré-requisitos
+A aplicação foi projetada para rodar em ambientes isolados (Virtual Environments), garantindo que as dependências não entrem em conflito com o seu sistema operacional.
 
-- Python 3.x
-- Pygame
-
-### 1. Clone o repositório
+## 1. Clone o repositório (via HTTPS)
 
 ```bash
 git clone https://github.com/isamartins-engcomput/ShowerWords.git
-cd shower-words
+cd ShowerWords
 ```
 
-### 2. Instale a dependência
+## 2. Inicialização Rápida
+
+### 🐧 Linux (Debian, Ubuntu, etc.) e macOS
+
+Desenvolvemos um script de automação (`run.sh`) que cria o ambiente virtual, instala as dependências silenciosamente e executa o jogo com um único comando.
 
 ```bash
+bash run.sh
+```
+
+> O script verificará automaticamente a integridade do Python 3, criará o ambiente virtual, instalará as dependências e iniciará o jogo.
+
+### 🪟 Windows (PowerShell / CMD)
+
+```powershell
+# Cria o ambiente virtual
+python -m venv venv
+
+# Ativa o ambiente virtual
+.\venv\Scripts\activate
+
+# Instala as dependências
 pip install pygame
-```
 
-### 3. Estrutura esperada
-
-```text
-.
-├── main.py
-├── entities.py
-├── rbtree.py
-├── words.txt
-└── assets/
-    ├── pixel_font.ttf
-    ├── music.mp3
-    ├── logo.png
-    ├── hud_logo.png
-    ├── logoNotPNG.png
-    └── gameplay_preview.gif
-```
-
-### 4. Execute
-
-```bash
-python3 main.py
+# Executa o jogo
+python main.py
 ```
 
 ---
@@ -72,30 +68,47 @@ python3 main.py
 
 O objetivo é impedir que as palavras alcancem a parte inferior da tela.
 
-- Digite exatamente a palavra caindo do chuveiro.
-- Pressione **ENTER** para confirmar.
-- Cada acerto gera pontuação (5 p/ fáceis, 10 p/ médias e 20 p/ difíceis).
-- Cada palavra deixada passar da linha reduz uma vida.
-- A dificuldade aumenta automaticamente conforme a pontuação cresce.
+- Digite exatamente a palavra caindo do chuveiro e pressione **ENTER** para enviar o sinal de interrupção.
+- Cada vazamento de memória (palavra não digitada a tempo) reduz **1 HP**.
+- O jogo possui um sistema econômico de **Risco vs. Retorno**: eliminar ameaças anômalas (Vírus e Ransomware) multiplica sua pontuação por **2**.
+
+---
+
+## ⚠️ Ameaças do Sistema
+
+A dificuldade do jogo escala dinamicamente com a sua pontuação, introduzindo novas anomalias na tela através de probabilidade cumulativa:
+
+- **[ 0 a 30 PTS ] - Fase de Aquecimento:**
+
+  - Apenas palavras comuns.
+  - Gravidade padrão.
+- **[ > 30 PTS ] - Vírus:**
+
+  - Palavras infectadas.
+  - Utilizam MHS (seno/cosseno) para ziguezaguear pelo eixo X da tela, exigindo rastreamento ocular.
+- **[ > 80 PTS ] - Ransomware**
+
+  - Palavras sofrem glitches visuais.
+  - O texto é embaralhado e revela sua forma real apenas próximo a linha.
 
 ---
 
 # 🛠️ Arquitetura do Sistema
 
-O projeto foi dividido em módulos independentes para facilitar manutenção, reutilização e organização do código.
+O projeto foi organizado seguindo o princípio de **Separation of Concerns**, separando lógica, renderização e gerenciamento de dados.
 
 ```text
 ┌────────────────────────────────────────────────────────┐
 │                        MAIN.PY                         │
-│      Game Loop • Renderização • HUD • Estados          │
+│   Game Loop • Renderização • Áudio • Máquina de Estado │
 └───────────────────────────┬────────────────────────────┘
                             │
             ┌───────────────┼────────────────┐
             ▼               ▼                ▼
 ┌──────────────────┐ ┌──────────────┐ ┌──────────────────┐
 │   ENTITIES.PY    │ │  WORDS.TXT   │ │    RBTREE.PY     │
-│Objetos do jogo   │ │Dicionário    │ │Árvore Rubro-Negra│
-│Partículas        │ │100 palavras  │ │Busca O(log n)    │
+│ Object instances │ │ Dicionário   │ │Árvore Rubro-Negra│
+│ Factory Pattern  │ │ +100 palavras│ │ Busca O(log n)   │
 └──────────────────┘ └──────────────┘ └──────────────────┘
 ```
 
@@ -103,11 +116,9 @@ O projeto foi dividido em módulos independentes para facilitar manutenção, re
 
 # 🌳 Estrutura de Dados — Árvore Rubro-Negra
 
-Ao invés de validar palavras usando listas lineares, o projeto utiliza uma **Árvore Rubro-Negra (Red-Black Tree)**.
+Ao invés de validar palavras usando listas lineares, o projeto utiliza uma **Árvore Rubro-Negra (Red-Black Tree)** acoplada diretamente ao input do jogador.
 
 ## 📈 Complexidade
-
-- Alto desempenho mesmo com crescimento do dicionário
 
 | Operação    | Complexidade       |
 | ------------- | ------------------ |
@@ -117,17 +128,19 @@ Ao invés de validar palavras usando listas lineares, o projeto utiliza uma **Á
 
 O balanceamento ocorre através de:
 
-- Rotações à esquerda;
 - Rotações à direita;
+- Rotações à esquerda;
 - Recoloração dos nós.
 
-Essa estratégia impede que a árvore se degrade para uma lista encadeada.
+Essa estratégia impede que a árvore se degrade para uma lista encadeada e garante que os frames do jogo se mantenham cravados em 60 FPS. Mesmo que o dicionário escale para 100.000 palavras, a validação de acerto ou erro ao pressionar ENTER é tratada em milissegundos.
 
 ---
 
 # 🧠 Sistema Inteligente de Geração de Palavras
 
 A classe `WordFactory` é responsável por toda a lógica de criação das palavras.
+
+---
 
 ## Heurística de velocidade
 
@@ -155,37 +168,11 @@ Cada categoria funciona como uma "sacola". As palavras são retiradas sem repeti
 
 ---
 
-# ✨ Sistema de Partículas
-
-O jogo possui efeitos visuais para fornecer feedback imediato:
-
-## Acerto
-
-Ao destruir uma palavra:
-
-- Explosão com 15 partículas;
-- Vetores independentes;
-- Gravidade simulada.
-
-## Erro
-
-Quando uma palavra atinge a base:
-
-- Explosão verde;
-- Efeito de impacto.
-
-## Chuveiro
-
-As gotas superiores:
-
-- Possuem movimento aleatório;
-- Geram splash ao atingir o solo.
-
----
-
-# 🎨 Interface Gráfica
+# 🎨 Interface Reativa e Imersiva
 
 Inspirada em terminais UNIX clássicos.
+
+---
 
 ## HUD
 
@@ -211,13 +198,57 @@ São empilhadas automaticamente sem sobreposição.
 
 ---
 
-## Sistema Overclock
+## Osciloscópio Trigonométrico
 
-A cada **100 pontos**:
+O painel lateral é um gráfico matemático gerado em tempo real.
 
-- Aumenta a velocidade do jogo;
-- Reduz o tempo entre spawns;
-- Exibe a mensagem: SYSTEM OVERCLOCK
+- Acelera conforme sua velocidade de digitação;
+- Entra em colapso quando ocorre um erro de digitação;
+- Utiliza funções trigonométricas para desenhar a onda.
+
+---
+
+## Renderização CRT
+
+O jogo simula um monitor CRT utilizando:
+
+- Alpha Channel;
+- Scanlines;
+- Glow;
+- Sobreposição de camadas.
+
+---
+
+## ✨ Sistema de Partículas
+
+Cada explosão cria partículas independentes com:
+
+- Velocidade;
+- Aceleração;
+- Gravidade;
+- Atualização quadro a quadro.
+
+### Acerto
+
+Ao destruir uma palavra:
+
+- Explosão com 15 partículas;
+- Vetores independentes;
+- Gravidade simulada.
+
+### Erro
+
+Quando uma palavra atinge a base:
+
+- Explosão verde;
+- Efeito de impacto.
+
+### Chuveiro
+
+As gotas superiores:
+
+- Possuem movimento aleatório;
+- Geram splash ao atingir o solo.
 
 ---
 
@@ -269,3 +300,5 @@ Durante o desenvolvimento foram aplicados diversos conceitos estudados na discip
 - **Isadora Martins**
 - **Pedro Sperandio**
 - **Kaique Azambuja**
+
+---
