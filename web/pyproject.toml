@@ -1,0 +1,18 @@
+[project]
+name = "showerwords-web"
+version = "1.0.0"
+dependencies = [
+    "pygame-ce"
+]
+
+[tool.pygodide]
+auto-async = false
+app = "main:main"
+title = "ShowerWords"
+include = [
+    "main.py",
+    "entities.py",
+    "rbtree.py",
+    "words.txt",
+    "assets/**"
+]

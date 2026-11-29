@@ -1,2 +1,15 @@
-/venv
-/__pycache__/
+# Python
+__pycache__/
+*.py[cod]
+
+# Ambientes virtuais
+.venv/
+venv/
+
+# Arquivos temporarios
+.DS_Store
+*.log
+
+# Pygodide - arquivos gerados
+web/build/
+web/pygodide-build.log
